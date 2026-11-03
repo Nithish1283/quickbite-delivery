@@ -1,0 +1,22 @@
+# Build and dependencies
+**/target/
+**/*.class
+**/.m2/
+**/data/
+*.mv.db
+*.trace.db
+
+# Frontend
+**/node_modules/
+**/dist/
+.env
+.env.local
+.env.*.local
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
