@@ -58,9 +58,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/stores/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/items/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/subscriptions/plans/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/tracking/**").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/ws/**").permitAll()
                 // Role-specific endpoints
+                .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
                 .requestMatchers("/api/vendor/**").hasAnyAuthority("ROLE_VENDOR", "ROLE_ADMIN")
                 .requestMatchers("/api/delivery/**").hasAnyAuthority("ROLE_DELIVERY_PARTNER", "ROLE_ADMIN")
                 // All other API requests require authentication

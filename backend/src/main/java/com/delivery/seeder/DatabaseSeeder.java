@@ -19,6 +19,7 @@ public class DatabaseSeeder implements CommandLineRunner {
     private final SubscriptionPlanRepository subscriptionPlanRepository;
     private final UserSubscriptionRepository userSubscriptionRepository;
     private final OrderRepository orderRepository;
+    private final CourierLocationHistoryRepository locationHistoryRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DatabaseSeeder(UserRepository userRepository,
@@ -27,6 +28,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                           SubscriptionPlanRepository subscriptionPlanRepository,
                           UserSubscriptionRepository userSubscriptionRepository,
                           OrderRepository orderRepository,
+                          CourierLocationHistoryRepository locationHistoryRepository,
                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.storeRepository = storeRepository;
@@ -34,6 +36,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         this.subscriptionPlanRepository = subscriptionPlanRepository;
         this.userSubscriptionRepository = userSubscriptionRepository;
         this.orderRepository = orderRepository;
+        this.locationHistoryRepository = locationHistoryRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -175,7 +178,18 @@ public class DatabaseSeeder implements CommandLineRunner {
                 Item.builder().name("Chicken Tikka Kebab (6 pcs)").description("Boneless chicken marinated in spiced yogurt and grilled in traditional clay tandoor oven").price(280.0).category("Starters").imageUrl("https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?auto=format&fit=crop&w=600&q=80").isVeg(false).stockQuantity(45).isAvailable(true).store(spiceSymphony).build(),
                 Item.builder().name("Butter Garlic Naan (2 pcs)").description("Soft leavened tandoor bread brushed with fresh crushed garlic, coriander, and melted butter").price(80.0).category("Breads").imageUrl("https://images.unsplash.com/photo-1626074353765-517a681e40be?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(120).isAvailable(true).store(spiceSymphony).build(),
                 Item.builder().name("Gulab Jamun with Warm Rabri (2 pcs)").description("Soft golden milk dumplings soaked in rose cardamom sugar syrup topped with thick creamy rabri").price(110.0).category("Desserts").imageUrl("https://images.unsplash.com/photo-1589119908995-c6837fa14d48?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(60).isAvailable(true).store(spiceSymphony).build(),
-                Item.builder().name("Creamy Mango Lassi").description("Traditional chilled yogurt smoothie blended with ripe Alphonso mango pulp").price(90.0).category("Beverages").imageUrl("https://images.unsplash.com/photo-1528740561666-dc2479dc08ab?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(60).isAvailable(true).store(spiceSymphony).build()
+                Item.builder().name("Creamy Mango Lassi").description("Traditional chilled yogurt smoothie blended with ripe Alphonso mango pulp").price(90.0).category("Beverages").imageUrl("https://images.unsplash.com/photo-1528740561666-dc2479dc08ab?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(60).isAvailable(true).store(spiceSymphony).build(),
+                // FoodFrenzy North Indian & Chinese Classics
+                Item.builder().name("Afgani Chicken").description("Creamy charcoal-roasted chicken marinated with cashew paste, yogurt, and delicate white spices").price(410.0).category("Starters").imageUrl("https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?auto=format&fit=crop&w=600&q=80").isVeg(false).stockQuantity(40).isAvailable(true).store(spiceSymphony).build(),
+                Item.builder().name("Matka Chicken Handi").description("Traditional earthen-pot slow-simmered spicy chicken cooked with whole aromatics and ghee").price(510.0).category("Curries").imageUrl("https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=600&q=80").isVeg(false).stockQuantity(35).isAvailable(true).store(spiceSymphony).build(),
+                Item.builder().name("Kadai Paneer").description("Fresh cottage cheese tossed with crunchy bell peppers, crushed coriander seeds, and thick tomato masala").price(290.0).category("Curries").imageUrl("https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(55).isAvailable(true).store(spiceSymphony).build(),
+                Item.builder().name("Paneer Do Pyaza").description("Soft paneer cubes simmered with caramelized double-onions in rich spiced gravy").price(270.0).category("Curries").imageUrl("https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(50).isAvailable(true).store(spiceSymphony).build(),
+                Item.builder().name("Chola Bhatura Combo").description("Spiced Punjabi chickpea curry paired with 2 fluffy golden deep-fried bhaturas and tangy pickle").price(180.0).category("North Indian").imageUrl("https://images.unsplash.com/photo-1626074353765-517a681e40be?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(70).isAvailable(true).store(spiceSymphony).build(),
+                Item.builder().name("Laccha Paratha (2 pcs)").description("Multi-layered crisp flaky whole wheat tandoor paratha brushed with butter").price(60.0).category("Breads").imageUrl("https://images.unsplash.com/photo-1626074353765-517a681e40be?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(110).isAvailable(true).store(spiceSymphony).build(),
+                Item.builder().name("Honey Chilli Potato").description("Crispy golden potato fingers glazed in sweet and spicy honey chili garlic sauce with sesame").price(150.0).category("Chinese").imageUrl("https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(65).isAvailable(true).store(spiceSymphony).build(),
+                Item.builder().name("Desi Street Veg Chowmein").description("Wok-tossed noodles with crisp shredded cabbage, carrots, capsicum, and soy chili spice").price(150.0).category("Chinese").imageUrl("https://images.unsplash.com/photo-1612927601601-6638404737ce?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(80).isAvailable(true).store(spiceSymphony).build(),
+                Item.builder().name("Tandoori Soya Chaap").description("Protein-rich marinated soya chaap sticks char-grilled and tossed in butter cream masala").price(210.0).category("Starters").imageUrl("https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(50).isAvailable(true).store(spiceSymphony).build(),
+                Item.builder().name("Royal Saffron Kheer").description("Slow-reduced creamy milk pudding infused with cardamom, saffron strands, and toasted pistachios").price(95.0).category("Desserts").imageUrl("https://images.unsplash.com/photo-1589119908995-c6837fa14d48?auto=format&fit=crop&w=600&q=80").isVeg(true).stockQuantity(45).isAvailable(true).store(spiceSymphony).build()
         ));
 
         // --- B. BURGER HUB ITEMS ---
@@ -370,6 +384,53 @@ public class DatabaseSeeder implements CommandLineRunner {
 
         sampleOrder.setOrderItems(List.of(item1, item2));
         orderRepository.save(sampleOrder);
+
+        // 7. Live In-Transit Order with real-time GPS breadcrumb trail for instant radar map demo!
+        Order liveOrder = Order.builder()
+                .orderNumber("ORD-LIVE-1002")
+                .customer(customer)
+                .store(annapurnaTiffins)
+                .deliveryPartner(deliveryPartner)
+                .itemsTotal(270.0)
+                .deliveryFee(30.0)
+                .tax(13.5)
+                .totalAmount(313.5)
+                .status(OrderStatus.OUT_FOR_DELIVERY)
+                .paymentMethod(PaymentMethod.UPI)
+                .paymentStatus(PaymentStatus.COMPLETED)
+                .deliveryAddress("742 Evergreen Terrace, Springfield")
+                .deliveryLatitude(12.9716)
+                .deliveryLongitude(77.5946)
+                .currentLatitude(12.9713)
+                .currentLongitude(77.5958)
+                .deliveryOtp("4829")
+                .specialInstructions("Call upon arrival at main gate")
+                .build();
+
+        OrderItem liveItem1 = OrderItem.builder()
+                .order(liveOrder)
+                .item(dailyThali)
+                .itemName("Daily Executive Homestyle Lunch Thali")
+                .price(150.0)
+                .quantity(1)
+                .build();
+
+        OrderItem liveItem2 = OrderItem.builder()
+                .order(liveOrder)
+                .item(dailyThali)
+                .itemName("Mysore Masala Dosa")
+                .price(120.0)
+                .quantity(1)
+                .build();
+
+        liveOrder.setOrderItems(List.of(liveItem1, liveItem2));
+        Order savedLiveOrder = orderRepository.save(liveOrder);
+
+        locationHistoryRepository.saveAll(List.of(
+                new CourierLocationHistory(savedLiveOrder, deliveryPartner, 12.9710, 77.5970, 18.0, 275.0),
+                new CourierLocationHistory(savedLiveOrder, deliveryPartner, 12.9711, 77.5964, 22.5, 280.0),
+                new CourierLocationHistory(savedLiveOrder, deliveryPartner, 12.9713, 77.5958, 24.0, 285.0)
+        ));
 
         System.out.println(">>> Demo data seed completed successfully with all passes activated and complete catalog!");
     }

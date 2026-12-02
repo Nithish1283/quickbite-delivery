@@ -14,6 +14,8 @@ import {
   User as UserIcon,
   ChevronDown,
   Compass,
+  Radar,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -122,6 +124,14 @@ export default function Navbar() {
             </Link>
 
             <Link
+              to="/live-map"
+              className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition"
+            >
+              <Radar className="w-4 h-4 text-rose-600" />
+              <span>Live Map</span>
+            </Link>
+
+            <Link
               to="/subscriptions"
               className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg transition"
             >
@@ -143,6 +153,14 @@ export default function Navbar() {
             >
               <Bike className="w-4 h-4 text-emerald-600" />
               <span className="hidden sm:inline">Delivery Driver</span>
+            </Link>
+
+            <Link
+              to="/admin"
+              className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition"
+            >
+              <ShieldCheck className="w-4 h-4 text-indigo-600" />
+              <span className="hidden lg:inline">Admin</span>
             </Link>
 
             {user && (

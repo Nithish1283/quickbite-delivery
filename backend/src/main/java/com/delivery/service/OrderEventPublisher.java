@@ -81,5 +81,6 @@ public class OrderEventPublisher {
         payload.put("timestamp", System.currentTimeMillis());
 
         messagingTemplate.convertAndSend("/topic/tracking/" + orderId, payload);
+        messagingTemplate.convertAndSend("/topic/tracking/all", payload);
     }
 }

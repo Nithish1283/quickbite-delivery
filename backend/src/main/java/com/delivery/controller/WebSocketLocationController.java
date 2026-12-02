@@ -30,7 +30,8 @@ public class WebSocketLocationController {
             Double speed = payload.get("speed") != null ? Double.valueOf(payload.get("speed").toString()) : 22.0;
             Double heading = payload.get("heading") != null ? Double.valueOf(payload.get("heading").toString()) : 0.0;
 
-            // Broadcast real-time location to tracking subscribers immediately
+            // Persist GPS breadcrumb and broadcast real-time location packet
+            orderService.recordCourierLocationPacket(orderId, lat, lng, speed, heading);
             eventPublisher.publishLocation(orderId, lat, lng, speed, heading);
         } catch (Exception e) {
             System.err.println("Error processing live location WebSocket packet: " + e.getMessage());

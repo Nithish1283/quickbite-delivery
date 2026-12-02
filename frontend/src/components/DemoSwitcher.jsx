@@ -59,6 +59,16 @@ export default function DemoSwitcher() {
           <Bike className="w-3.5 h-3.5" /> Delivery (Dave)
         </button>
 
+        <button
+          onClick={() => handleSwitch('ADMIN', '/admin')}
+          className={`flex items-center gap-1 px-2.5 py-1 rounded transition font-medium ${
+            user?.role === 'ROLE_ADMIN' ? 'bg-white text-indigo-700 shadow-sm' : 'bg-black/20 hover:bg-black/40 text-white'
+          }`}
+          title="Login as Admin Sarah"
+        >
+          <Shield className="w-3.5 h-3.5" /> Admin (Sarah)
+        </button>
+
         {user && (
           <button
             onClick={logout}

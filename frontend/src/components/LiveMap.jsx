@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Navigation, Bike, Store, MapPin, Compass, Radio } from 'lucide-react';
+import { Compass, Gauge } from 'lucide-react';
 import { subscribeToTracking } from '../api/websocket';
+import api from '../api/axios';
 
 export default function LiveMap({
   orderId,
@@ -14,10 +15,19 @@ export default function LiveMap({
 }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
-  const markersRef = useRef({ store: null, courier: null, customer: null, polyline: null });
+  const markersRef = useRef({
+    store: null,
+    courier: null,
+    customer: null,
+    plannedPolyline: null,
+    trailPolyline: null,
+  });
+
   const [distanceKm, setDistanceKm] = useState(null);
   const [etaMins, setEtaMins] = useState(null);
   const [streamActive, setStreamActive] = useState(false);
+  const [speedKmh, setSpeedKmh] = useState(22);
+  const [trailPoints, setTrailPoints] = useState([]);
 
   // Fallback coords
   const storeLat = store?.latitude || 12.9725;
@@ -30,6 +40,27 @@ export default function LiveMap({
     lat: courierLocation?.latitude || storeLat,
     lng: courierLocation?.longitude || storeLng,
   });
+
+  // Load persisted GPS breadcrumbs from SQL/Hibernate on mount or orderId change
+  useEffect(() => {
+    if (!orderId) return;
+    api
+      .get(`/tracking/orders/${orderId}/history`)
+      .then((res) => {
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          const pts = res.data.map((p) => [p.latitude, p.longitude]);
+          setTrailPoints(pts);
+          const last = res.data[res.data.length - 1];
+          setLiveCoords({ lat: last.latitude, lng: last.longitude });
+          if (last.speed) setSpeedKmh(Math.round(last.speed));
+        } else {
+          setTrailPoints([[storeLat, storeLng]]);
+        }
+      })
+      .catch(() => {
+        setTrailPoints([[storeLat, storeLng]]);
+      });
+  }, [orderId, storeLat, storeLng]);
 
   // Sync if prop changes externally
   useEffect(() => {
@@ -47,10 +78,11 @@ export default function LiveMap({
 
     const unsubscribe = subscribeToTracking(orderId, (packet) => {
       if (packet && packet.latitude && packet.longitude) {
-        setLiveCoords({
-          lat: Number(packet.latitude),
-          lng: Number(packet.longitude),
-        });
+        const nextLat = Number(packet.latitude);
+        const nextLng = Number(packet.longitude);
+        setLiveCoords({ lat: nextLat, lng: nextLng });
+        if (packet.speed) setSpeedKmh(Math.round(Number(packet.speed)));
+        setTrailPoints((prev) => [...prev, [nextLat, nextLng]]);
         setStreamActive(true);
       }
     });
@@ -62,7 +94,7 @@ export default function LiveMap({
 
   // Haversine distance calculator
   const calculateDistance = (lat1, lon1, lat2, lon2) => {
-    const R = 6371; // km
+    const R = 6371;
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
     const dLon = ((lon2 - lon1) * Math.PI) / 180;
     const a =
@@ -81,26 +113,22 @@ export default function LiveMap({
     const currentCourierLat = liveCoords.lat;
     const currentCourierLng = liveCoords.lng;
 
-    // Initialize Leaflet Map once
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
         zoomControl: false,
         attributionControl: false,
       }).setView([currentCourierLat, currentCourierLng], 15);
 
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
       }).addTo(map);
 
-      // Add Zoom Control at bottom right
       L.control.zoom({ position: 'bottomright' }).addTo(map);
-
       mapInstanceRef.current = map;
     }
 
     const map = mapInstanceRef.current;
 
-    // Custom Marker Icons using Tailwind HTML
     const storeIcon = L.divIcon({
       className: 'custom-leaflet-icon',
       html: `
@@ -168,35 +196,49 @@ export default function LiveMap({
         icon: courierIcon,
       })
         .addTo(map)
-        .bindPopup(`<b>${courierName || 'Courier Partner'}</b><br/>Live GPS Broadcaster`);
+        .bindPopup(`<b>${courierName || 'Courier Partner'}</b><br/>${courierPhone || 'Live GPS Broadcaster'}`);
     } else {
       markersRef.current.courier.setLatLng([currentCourierLat, currentCourierLng]);
     }
 
-    // 4. Connecting Route Polyline
-    const routeCoordinates = [
-      [storeLat, storeLng],
+    // 4. Actual Travelled Breadcrumb Trail (from MySQL/Hibernate + Live WS)
+    const travelledCoords = trailPoints.length > 0
+      ? [...trailPoints, [currentCourierLat, currentCourierLng]]
+      : [[storeLat, storeLng], [currentCourierLat, currentCourierLng]];
+
+    if (!markersRef.current.trailPolyline) {
+      markersRef.current.trailPolyline = L.polyline(travelledCoords, {
+        color: '#10b981',
+        weight: 5,
+        opacity: 0.9,
+      }).addTo(map);
+    } else {
+      markersRef.current.trailPolyline.setLatLngs(travelledCoords);
+    }
+
+    // 5. Remaining Planned Route (Courier -> Customer)
+    const plannedCoordinates = [
       [currentCourierLat, currentCourierLng],
       [destLat, destLng],
     ];
 
-    if (!markersRef.current.polyline) {
-      markersRef.current.polyline = L.polyline(routeCoordinates, {
+    if (!markersRef.current.plannedPolyline) {
+      markersRef.current.plannedPolyline = L.polyline(plannedCoordinates, {
         color: '#ea580c',
         weight: 4,
-        opacity: 0.8,
+        opacity: 0.85,
         dashArray: '6, 8',
       }).addTo(map);
     } else {
-      markersRef.current.polyline.setLatLngs(routeCoordinates);
+      markersRef.current.plannedPolyline.setLatLngs(plannedCoordinates);
     }
 
-    // Calculate Distance & ETA
     const dist = calculateDistance(currentCourierLat, currentCourierLng, destLat, destLng);
     setDistanceKm(dist);
-    const eta = Math.max(2, Math.round((dist / 22) * 60)); // 22 km/h city average
+    const speed = speedKmh > 5 ? speedKmh : 22;
+    const eta = Math.max(2, Math.round((dist / speed) * 60));
     setEtaMins(eta);
-  }, [storeLat, storeLng, destLat, destLng, liveCoords.lat, liveCoords.lng]);
+  }, [storeLat, storeLng, destLat, destLng, liveCoords.lat, liveCoords.lng, trailPoints, speedKmh]);
 
   const recenter = () => {
     if (mapInstanceRef.current) {
@@ -217,24 +259,28 @@ export default function LiveMap({
           <div className="flex items-center gap-3">
             <div className="w-3 h-3 rounded-full bg-emerald-400 animate-ping shrink-0" />
             <div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-xs font-black uppercase tracking-wider text-orange-400">
                   Live GPS Active
                 </span>
                 <span className="text-[10px] text-slate-400">
                   ({liveCoords.lat.toFixed(4)}, {liveCoords.lng.toFixed(4)})
                 </span>
+                <span className="text-[9px] bg-slate-700 text-slate-200 px-1.5 py-0.2 rounded font-bold inline-flex items-center gap-1">
+                  <Gauge className="w-2.5 h-2.5 text-emerald-400" />
+                  {speedKmh} km/h
+                </span>
                 {streamActive && (
                   <span className="text-[9px] bg-emerald-600/60 text-emerald-200 px-1.5 py-0.2 rounded font-bold">
-                    WS
+                    WS LIVE
                   </span>
                 )}
               </div>
-              <div className="text-xs font-bold text-slate-200">
+              <div className="text-xs font-bold text-slate-200 mt-0.5">
                 {status === 'DELIVERED'
                   ? 'Courier has arrived!'
                   : status === 'OUT_FOR_DELIVERY'
-                  ? `Courier is on the way (~${distanceKm ? (distanceKm < 1 ? `${Math.round(distanceKm * 1000)}m` : `${distanceKm.toFixed(1)} km`) : '1 km'} away)`
+                  ? `Courier is on the way (~${distanceKm !== null ? (distanceKm < 1 ? `${Math.round(distanceKm * 1000)}m` : `${distanceKm.toFixed(1)} km`) : '1 km'} away)`
                   : 'Preparing for pickup at store'}
               </div>
             </div>
@@ -249,8 +295,8 @@ export default function LiveMap({
         </div>
       </div>
 
-      {/* Bottom Floating Recenter Button */}
-      <div className="absolute bottom-4 left-4 z-20">
+      {/* Bottom Floating Controls */}
+      <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2">
         <button
           onClick={recenter}
           className="bg-white/95 hover:bg-white text-slate-800 p-2.5 rounded-2xl shadow-lg border border-slate-200 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
@@ -259,6 +305,15 @@ export default function LiveMap({
           <Compass className="w-4 h-4 text-orange-600 animate-spin" />
           <span>Recenter on Driver</span>
         </button>
+
+        <div className="hidden sm:flex items-center gap-3 bg-white/95 px-3 py-2 rounded-2xl shadow-lg border border-slate-200 text-[10px] font-bold text-slate-700">
+          <span className="flex items-center gap-1">
+            <span className="w-3 h-1 bg-emerald-500 rounded-full inline-block" /> Travelled Trail
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-3 h-1 border-b-2 border-dashed border-orange-600 inline-block" /> Route Ahead
+          </span>
+        </div>
       </div>
     </div>
   );

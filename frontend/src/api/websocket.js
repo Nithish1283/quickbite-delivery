@@ -196,6 +196,14 @@ export const subscribeToTracking = (orderId, callback) => {
   return wsClient.subscribe(`/topic/tracking/${orderId}`, callback);
 };
 
+export const subscribeToAllTracking = (callback) => {
+  return wsClient.subscribe(`/topic/tracking/all`, callback);
+};
+
+export const subscribeToAllOrders = (callback) => {
+  return wsClient.subscribe(`/topic/orders/all`, callback);
+};
+
 export const subscribeToDeliveryRequests = (partnerId, callback) => {
   const unsubPartner = wsClient.subscribe(`/topic/delivery/requests/${partnerId}`, callback);
   const unsubGeneral = wsClient.subscribe(`/topic/delivery/available`, callback);

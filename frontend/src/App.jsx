@@ -12,13 +12,15 @@ import StoreDetailPage from './pages/Customer/StoreDetailPage';
 import CheckoutPage from './pages/Customer/CheckoutPage';
 import OrderTrackerPage from './pages/Customer/OrderTrackerPage';
 import SubscriptionHubPage from './pages/Customer/SubscriptionHubPage';
+import LiveRadarPage from './pages/Customer/LiveRadarPage';
 
 import VendorDashboardPage from './pages/Vendor/VendorDashboardPage';
 import DeliveryDashboardPage from './pages/Delivery/DeliveryDashboardPage';
+import AdminDashboardPage from './pages/Admin/AdminDashboardPage';
 
 import LoginPage from './pages/Auth/LoginPage';
 import RegisterPage from './pages/Auth/RegisterPage';
-import { Store, Bike, ArrowRight } from 'lucide-react';
+import { Store, Bike, ShieldCheck, ArrowRight } from 'lucide-react';
 
 // Friendly Role Wrapper for Vendors
 function VendorRoute({ children }) {
@@ -94,6 +96,43 @@ function DeliveryRoute({ children }) {
   return children;
 }
 
+// Friendly Role Wrapper for Platform Admin
+function AdminRoute({ children }) {
+  const { user, isAdmin, loginAsDemo } = useAuth();
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="max-w-md mx-auto my-16 px-4">
+        <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-xl text-center space-y-4">
+          <div className="w-16 h-16 bg-indigo-100 text-indigo-700 rounded-2xl mx-auto flex items-center justify-center">
+            <ShieldCheck className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-black text-slate-900">Admin Portal Access</h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Manage platform users, stores, catalog products, orders, and monitor live MySQL &amp; Hibernate ORM analytics.
+          </p>
+          <div className="pt-2 space-y-2">
+            <button
+              onClick={() => loginAsDemo('ADMIN')}
+              className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Switch to Admin Account (Sarah Admin)</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <Link
+              to="/"
+              className="block text-xs font-semibold text-slate-500 hover:text-slate-800 pt-2"
+            >
+              &larr; Return to Customer Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return children;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -114,11 +153,22 @@ export default function App() {
               <Routes>
                 {/* Customer Routes */}
                 <Route path="/" element={<HomePage />} />
+                <Route path="/live-map" element={<LiveRadarPage />} />
                 <Route path="/store/:id" element={<StoreDetailPage />} />
                 <Route path="/checkout" element={<CheckoutPage />} />
                 <Route path="/orders" element={<OrderTrackerPage />} />
                 <Route path="/orders/:orderNumber" element={<OrderTrackerPage />} />
                 <Route path="/subscriptions" element={<SubscriptionHubPage />} />
+
+                {/* Admin Portal */}
+                <Route
+                  path="/admin"
+                  element={
+                    <AdminRoute>
+                      <AdminDashboardPage />
+                    </AdminRoute>
+                  }
+                />
 
                 {/* Vendor Dashboard */}
                 <Route

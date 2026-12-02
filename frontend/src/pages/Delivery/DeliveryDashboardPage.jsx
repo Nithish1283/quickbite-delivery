@@ -30,6 +30,8 @@ export default function DeliveryDashboardPage() {
   const [otpInputs, setOtpInputs] = useState({});
   const [otpErrors, setOtpErrors] = useState({});
   const [verifyingOtp, setVerifyingOtp] = useState({});
+  const [deviceGpsOrderId, setDeviceGpsOrderId] = useState(null);
+  const watchIdRef = useRef(null);
 
   const fetchOrders = async () => {
     try {
@@ -192,6 +194,43 @@ export default function DeliveryDashboardPage() {
     }));
   };
 
+  useEffect(() => {
+    return () => {
+      if (watchIdRef.current !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
+  }, []);
+
+  const toggleRealDeviceGps = (orderId) => {
+    if (!navigator.geolocation) {
+      alert('Device geolocation is not supported in this browser.');
+      return;
+    }
+    if (deviceGpsOrderId === orderId) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+      setDeviceGpsOrderId(null);
+      return;
+    }
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+    }
+    setDeviceGpsOrderId(orderId);
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        sendLiveLocation(orderId, lat, lng, pos.coords.speed ? pos.coords.speed * 3.6 : 24.0);
+      },
+      (err) => {
+        console.warn('Geolocation denied/error:', err);
+        setDeviceGpsOrderId(null);
+      },
+      { enableHighAccuracy: true, maximumAge: 3000 }
+    );
+  };
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Real-Time Incoming Dispatch Modal */}
@@ -349,11 +388,24 @@ export default function DeliveryDashboardPage() {
 
                           <button
                             onClick={() => handleSimulateStep(order)}
-                            className="flex items-center gap-1 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition"
+                            className="flex items-center gap-1 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition cursor-pointer"
                             title="Simulate driving 20% forward toward customer"
                           >
                             <Compass className="w-4 h-4 text-emerald-600" />
                             <span>Drive Step &rarr;</span>
+                          </button>
+
+                          <button
+                            onClick={() => toggleRealDeviceGps(order.id)}
+                            className={`flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                              deviceGpsOrderId === order.id
+                                ? 'bg-blue-600 text-white animate-pulse'
+                                : 'bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200'
+                            }`}
+                            title="Stream actual browser/phone GPS coordinates"
+                          >
+                            <MapPin className="w-4 h-4" />
+                            <span>{deviceGpsOrderId === order.id ? 'Device GPS Streaming' : 'Use Real Device GPS'}</span>
                           </button>
                         </>
                       )}
@@ -363,9 +415,10 @@ export default function DeliveryDashboardPage() {
                   {/* Embedded Live Route Map */}
                   <div className="space-y-1">
                     <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Live Courier GPS Telemetry & Destination Route
+                      Live Courier GPS Telemetry &amp; Destination Route
                     </span>
                     <LiveMap
+                      orderId={order.id}
                       store={order.store}
                       customer={{
                         name: order.customer?.name,

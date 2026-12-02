@@ -8,7 +8,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "orders")
+@Table(
+    name = "orders",
+    indexes = {
+        @Index(name = "idx_orders_status", columnList = "status"),
+        @Index(name = "idx_orders_customer", columnList = "customer_id"),
+        @Index(name = "idx_orders_store", columnList = "store_id"),
+        @Index(name = "idx_orders_partner", columnList = "delivery_partner_id")
+    }
+)
+@NamedQuery(
+    name = "Order.findActiveDeliveries",
+    query = "SELECT o FROM Order o WHERE o.status IN (com.delivery.entity.OrderStatus.PLACED, com.delivery.entity.OrderStatus.PREPARING, com.delivery.entity.OrderStatus.SEARCHING_FOR_PARTNER, com.delivery.entity.OrderStatus.PARTNER_ASSIGNED, com.delivery.entity.OrderStatus.READY_FOR_PICKUP, com.delivery.entity.OrderStatus.OUT_FOR_DELIVERY) ORDER BY o.createdAt DESC"
+)
 public class Order {
 
     @Id

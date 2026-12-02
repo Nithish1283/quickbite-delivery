@@ -3,6 +3,7 @@ package com.delivery.service;
 import com.delivery.dto.OrderItemRequest;
 import com.delivery.dto.OrderRequest;
 import com.delivery.entity.*;
+import com.delivery.repository.CourierLocationHistoryRepository;
 import com.delivery.repository.ItemRepository;
 import com.delivery.repository.OrderRepository;
 import com.delivery.repository.StoreRepository;
@@ -19,17 +20,20 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final StoreRepository storeRepository;
     private final ItemRepository itemRepository;
+    private final CourierLocationHistoryRepository locationHistoryRepository;
     private final OrderEventPublisher eventPublisher;
     private final DispatchService dispatchService;
 
     public OrderService(OrderRepository orderRepository,
                         StoreRepository storeRepository,
                         ItemRepository itemRepository,
+                        CourierLocationHistoryRepository locationHistoryRepository,
                         OrderEventPublisher eventPublisher,
                         @Lazy DispatchService dispatchService) {
         this.orderRepository = orderRepository;
         this.storeRepository = storeRepository;
         this.itemRepository = itemRepository;
+        this.locationHistoryRepository = locationHistoryRepository;
         this.eventPublisher = eventPublisher;
         this.dispatchService = dispatchService;
     }
@@ -198,9 +202,21 @@ public class OrderService {
         order.setCurrentLongitude(lng);
         Order saved = orderRepository.save(order);
 
+        locationHistoryRepository.save(new CourierLocationHistory(saved, saved.getDeliveryPartner(), lat, lng, 22.0, 0.0));
+
         // Stream coordinate update via WebSocket topic!
         eventPublisher.publishLocation(orderId, lat, lng, 22.0, 0.0);
 
         return saved;
+    }
+
+    @Transactional
+    public void recordCourierLocationPacket(Long orderId, Double lat, Double lng, Double speed, Double heading) {
+        orderRepository.findById(orderId).ifPresent(order -> {
+            order.setCurrentLatitude(lat);
+            order.setCurrentLongitude(lng);
+            orderRepository.save(order);
+            locationHistoryRepository.save(new CourierLocationHistory(order, order.getDeliveryPartner(), lat, lng, speed, heading));
+        });
     }
 }

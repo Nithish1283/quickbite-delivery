@@ -2,10 +2,21 @@ package com.delivery.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "stores")
+@Table(
+    name = "stores",
+    indexes = {
+        @Index(name = "idx_stores_type", columnList = "storeType"),
+        @Index(name = "idx_stores_coords", columnList = "latitude, longitude")
+    }
+)
+@NamedQuery(
+    name = "Store.findOpenStoresOrderedByRating",
+    query = "SELECT s FROM Store s WHERE s.isOpen = true ORDER BY s.rating DESC"
+)
 public class Store {
 
     @Id
